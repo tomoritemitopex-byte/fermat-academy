@@ -38,6 +38,7 @@ func SetSession(w http.ResponseWriter, userID int) (string, error) {
 		Expires:  expires,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 	})
 	return token, nil
@@ -55,6 +56,7 @@ func ClearSession(w http.ResponseWriter, r *http.Request) {
 		Expires:  time.Now().Add(-1 * time.Hour),
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   true,
 	})
 }
 

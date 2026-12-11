@@ -27,9 +27,9 @@ func renderTemplate(w http.ResponseWriter, tmpl string, data interface{}) {
 }
 
 type PageData struct {
-	User  *models.User
-	Title string
-	Data  interface{}
+	User          *models.User
+	Title         string
+	Data          interface{}
 	BadgeList     []BadgeItem
 	ArtifactPairs []ArtifactPair
 }

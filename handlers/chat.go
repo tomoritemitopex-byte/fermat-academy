@@ -7,7 +7,6 @@ import (
 	"fermat-academy/models"
 	"net/http"
 	"os"
-	"strconv"
 	"strings"
 )
 
@@ -17,8 +16,8 @@ type ChatRequest struct {
 }
 
 type ChatResponse struct {
-	Reply    string `json:"reply"`
-	Flagged  bool   `json:"flagged"`
+	Reply   string `json:"reply"`
+	Flagged bool   `json:"flagged"`
 }
 
 func DrFemiChat(w http.ResponseWriter, r *http.Request) {
@@ -100,30 +99,46 @@ func AdminChat(w http.ResponseWriter, r *http.Request) {
 func queryNVIDIA(message, context string) (string, bool) {
 	apiKey := os.Getenv("NVIDIA_API_KEY")
 	if apiKey == "" {
-		return "AI is not configured yet. Please set NVIDIA_API_KEY.", false
+		return "DrFemi is not configured yet. The operator needs to set NVIDIA_API_KEY on the server.", false
 	}
 
+	base := os.Getenv("NVIDIA_BASE_URL")
+	if base == "" {
+		base = "https://integrate.api.nvidia.com/v1/chat/completions"
+	}
+
+	system := "You are DrFemi, a patient physics tutor. Answer only from the lesson notes when they are given. " +
+		"If the notes do not contain the answer, say so plainly, then answer from general knowledge. " +
+		"Every claim that is not grounded in the lesson notes must be on a line starting with [UNVERIFIED]. " +
+		"Never invent exam dates, venue changes, or facts about a school."
 	prompt := message
 	if context != "" {
-		prompt = "Context from lesson notes:\n" + context + "\n\nStudent question: " + message +
-			"\n\nAnswer the question using the context above. If the context doesn't contain the answer, answer from general knowledge and flag this."
+		prompt = "Lesson notes:\n" + context + "\n\nStudent question: " + message
 	}
 
 	body := map[string]interface{}{
-		"model":    "meta/llama-3.1-8b-instruct",
-		"messages": []map[string]string{{"role": "user", "content": prompt}},
+		"model": "meta/llama-3.1-8b-instruct",
+		"messages": []map[string]string{
+			{"role": "system", "content": system},
+			{"role": "user", "content": prompt},
+		},
 		"temperature": 0.3,
 		"max_tokens":  500,
 	}
 
-	jsonBody, _ := json.Marshal(body)
-	resp, err := http.Post(
-		"https://api.nvcf.nvidia.com/v2/llm/chat/completions",
-		"application/json",
-		bytes.NewBuffer(jsonBody),
-	)
+	jsonBody, err := json.Marshal(body)
 	if err != nil {
-		return "Sorry, I'm having trouble connecting to the AI service.", false
+		return "DrFemi could not prepare that question.", false
+	}
+	req, err := http.NewRequest(http.MethodPost, base, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return "DrFemi could not reach the AI service.", false
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "DrFemi is having trouble connecting to the AI service.", false
 	}
 	defer resp.Body.Close()
 
@@ -136,16 +151,16 @@ func queryNVIDIA(message, context string) (string, bool) {
 	}
 
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return "Sorry, I couldn't process that request.", false
+		return "DrFemi couldn't process that request.", false
 	}
 
 	if len(result.Choices) > 0 {
 		reply := strings.TrimSpace(result.Choices[0].Message.Content)
-		flagged := strings.Contains(strings.ToLower(prompt), "flag this")
+		flagged := strings.Contains(reply, "[UNVERIFIED]")
+		reply = strings.ReplaceAll(reply, "[UNVERIFIED]", "")
+		reply = strings.TrimSpace(reply)
 		return reply, flagged
 	}
 
-	return "I'm not sure how to answer that.", false
+	return "DrFemi isn't sure how to answer that.", false
 }
-
-var _ = strconv.Itoa
