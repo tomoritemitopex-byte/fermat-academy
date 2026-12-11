@@ -6,6 +6,23 @@
         <a href="/admin/lessons/new" class="bg-purple-600 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-purple-700 transition">+ New Lesson</a>
     </div>
 
+    <div class="bg-white rounded-xl shadow-sm border p-6 mb-8">
+        <h2 class="text-lg font-bold text-gray-900 mb-3">System status</h2>
+        <p class="text-gray-500 text-sm mb-4">What the school runs on. Values stay on the server — only whether each thing is set.</p>
+        <ul class="space-y-2 text-sm">
+            <li class="flex items-center gap-3">
+                {{if $d.DbOK}}<span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-bold">configured</span>{{else}}<span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-bold">missing</span>{{end}}
+                <span class="font-medium text-gray-900">Database</span>
+                {{if not $d.DbOK}}<span class="text-gray-500">Set DATABASE_URL on your host, then redeploy.</span>{{end}}
+            </li>
+            <li class="flex items-center gap-3">
+                {{if $d.AIConfigured}}<span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-bold">configured</span>{{else}}<span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-bold">missing</span>{{end}}
+                <span class="font-medium text-gray-900">DrFemi — NVIDIA AI</span>
+                {{if not $d.AIConfigured}}<span class="text-gray-500">Set NVIDIA_API_KEY on your host, then redeploy.</span>{{end}}
+            </li>
+        </ul>
+    </div>
+
     <div class="grid grid-cols-3 gap-6 mb-8">
         <div class="bg-white rounded-xl shadow-sm border p-6">
             <p class="text-sm text-gray-500">Total Students</p>
