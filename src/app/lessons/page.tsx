@@ -1,10 +1,9 @@
 import Link from 'next/link';
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@/lib/db';
 import { getSessionUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-const sql = neon(process.env.DATABASE_URL!);
 
 const DEPT_STYLES: Record<string, { icon: string; gradient: string; badge: string }> = {
   Commercial: { icon: '💰', gradient: 'from-emerald-500 to-emerald-600', badge: 'bg-emerald-50 text-emerald-700' },

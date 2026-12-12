@@ -1,11 +1,10 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@/lib/db';
 import { getSessionUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-const sql = neon(process.env.DATABASE_URL!);
 
 export default async function AdminDashboard() {
   const user = await getSessionUser();

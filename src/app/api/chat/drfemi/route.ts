@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@/lib/db';
 
-const sql = neon(process.env.DATABASE_URL!);
 
 const SYSTEM_PROMPT = `You are Dr. Femi, a passionate and patient Nigerian high school teacher. You teach according to the WAEC and NECO syllabus. Your personality:
 
