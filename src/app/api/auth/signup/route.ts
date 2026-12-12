@@ -39,9 +39,9 @@ export async function POST(req: NextRequest) {
     }
   } catch (err) {
     console.error('Signup error:', err);
-    const message = err instanceof Error ? err.message : 'Something went wrong';
+    console.error('Signup error:', err);
     return NextResponse.json(
-      { error: message },
+      { error: 'Something went wrong. Try again.' },
       { status: 500 }
     );
   }

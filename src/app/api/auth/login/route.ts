@@ -44,9 +44,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, redirect });
   } catch (err) {
     console.error('Login error:', err);
-    const message = err instanceof Error ? err.message : 'Something went wrong';
+    // Details go to the server log only — raw errors never reach the client.
     return NextResponse.json(
-      { error: message },
+      { error: 'Something went wrong. Try again.' },
       { status: 500 }
     );
   }

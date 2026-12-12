@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { getSessionUser } from '@/lib/auth';
+import { query } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
 const FEATURES = [
-  { icon: '📖', title: 'WAEC & NECO Lessons', desc: '96 lessons covering SS1–SS3 across 15 subjects, aligned to the official syllabus.' },
+  { icon: '📖', title: 'WAEC & NECO Lessons', desc: '', fallback: 'Lessons covering SS1–SS3, aligned to the official syllabus.' },
   { icon: '🤖', title: 'AI Tutor — Dr. Femi', desc: 'Get instant help from your AI teaching assistant. Ask questions, get explanations.' },
   { icon: '🏆', title: 'Gamified Learning', desc: 'Earn XP, build streaks, unlock badges and artifacts as you progress.' },
   { icon: '📊', title: 'Track Progress', desc: 'Monitor your learning journey with detailed stats and leaderboard rankings.' },
@@ -12,6 +13,20 @@ const FEATURES = [
 
 export default async function HomePage() {
   const user = await getSessionUser();
+
+  // The lesson count is read from the ledger, never claimed. If the ledger
+  // is unreachable, we say nothing rather than guess.
+  let lessonDesc = FEATURES[0].fallback;
+  try {
+    const rows = await query('SELECT count(*)::int AS lessons FROM lessons');
+    const lessons = Number(rows?.[0]?.lessons ?? 0);
+    if (lessons > 0) {
+      lessonDesc = `${lessons} lesson${lessons === 1 ? '' : 's'} covering SS1–SS3, aligned to the official syllabus.`;
+    }
+  } catch {
+    lessonDesc = 'Lessons covering SS1–SS3, aligned to the official syllabus.';
+  }
+  const features = FEATURES.map((f, i) => (i === 0 ? { ...f, desc: lessonDesc } : f));
 
   return (
     <div>
@@ -57,7 +72,7 @@ export default async function HomePage() {
           Everything you need to ace your exams
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 stagger">
-          {FEATURES.map((f) => (
+          {features.map((f) => (
             <div key={f.title} className="bg-white rounded-2xl p-6 border border-gray-100 card-hover shadow-sm">
               <div className="text-3xl mb-3">{f.icon}</div>
               <h3 className="font-semibold text-gray-900 mb-1">{f.title}</h3>
