@@ -16,26 +16,51 @@ export default function FlaggedQAPage() {
   const router = useRouter();
   const [items, setItems] = useState<FlaggedQA[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     fetch('/api/admin/flagged-qa')
-      .then((r) => r.json())
-      .then((data) => setItems(data))
-      .catch(() => setItems([]))
+      .then(async (r) => {
+        if (r.status === 401) {
+          router.push('/login');
+          return;
+        }
+        if (!r.ok) {
+          setError(true);
+          return;
+        }
+        const data = await r.json();
+        setItems(Array.isArray(data) ? data : []);
+      })
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [router]);
 
   async function resolve(id: number) {
-    await fetch('/api/admin/flagged-qa', {
+    const res = await fetch('/api/admin/flagged-qa', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
     });
+    if (!res.ok) return;
     setItems((prev) => prev.filter((item) => item.id !== id));
   }
 
   if (loading) {
     return <div className="text-center py-12 text-gray-500">Loading...</div>;
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-20 bg-white rounded-2xl border border-gray-100">
+        <p className="text-5xl mb-4">📡</p>
+        <p className="text-gray-700 text-lg font-semibold">The flagged Q&amp;A list is not responding right now.</p>
+        <p className="text-gray-400 text-sm mt-2">
+          Usually a connection hiccup — nothing is lost.{' '}
+          <a href="/admin/flagged-qa" className="text-purple-500 hover:underline font-medium">Try again</a>.
+        </p>
+      </div>
+    );
   }
 
   return (
