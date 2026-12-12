@@ -25,12 +25,18 @@ export default async function LessonsPage() {
   const userLevel = user?.class_level || '';
   const userDept = user?.department || '';
 
-  const rows = await sql.query(
-    userLevel && userDept
+  let rows: any[] = [];
+  let dbDown = false;
+  try {
+    rows = await sql.query(
+      userLevel && userDept
       ? 'SELECT id, title, description, class_level, department FROM lessons WHERE class_level = $1 AND department = $2 ORDER BY title'
       : 'SELECT id, title, description, class_level, department FROM lessons ORDER BY class_level, department, title',
-    userLevel && userDept ? [userLevel, userDept] : []
-  );
+      userLevel && userDept ? [userLevel, userDept] : []
+    );
+  } catch {
+    dbDown = true;
+  }
   const lessons = rows as Lesson[];
 
   // Group
@@ -61,7 +67,13 @@ export default async function LessonsPage() {
         )}
       </div>
 
-      {lessons.length === 0 ? (
+      {dbDown ? (
+        <div className="text-center py-20 bg-white rounded-2xl border border-red-100">
+          <p className="text-5xl mb-4">📡</p>
+          <p className="text-gray-700 text-lg font-semibold">The lesson library is not responding right now.</p>
+          <p className="text-gray-400 text-sm mt-2">Usually a connection hiccup — nothing is lost. <a href="/lessons" className="text-purple-500 hover:underline font-medium">Try again</a>.</p>
+        </div>
+      ) : lessons.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-2xl border border-gray-100">
           <p className="text-5xl mb-4">📭</p>
           <p className="text-gray-500 text-lg">No lessons yet for your selection.</p>
