@@ -4,6 +4,7 @@ import (
 	"fermat-academy/middleware"
 	"fermat-academy/models"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -38,21 +39,28 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 	models.DB.QueryRow("SELECT COUNT(*) FROM users WHERE role = 'student'").Scan(&totalStudents)
 	models.DB.QueryRow("SELECT COUNT(*) FROM lessons").Scan(&totalLessons)
 
+	dbOK := models.DB.Ping() == nil
+	aiConfigured := os.Getenv("NVIDIA_API_KEY") != ""
+
 	type AdminData struct {
-		Lessons      []models.Lesson
-		FlaggedCount int
+		Lessons       []models.Lesson
+		FlaggedCount  int
 		TotalStudents int
 		TotalLessons  int
+		DbOK          bool
+		AIConfigured  bool
 	}
 
 	renderTemplate(w, "dashboard", PageData{
 		User:  user,
 		Title: "Admin Dashboard",
 		Data: AdminData{
-			Lessons:      lessons,
-			FlaggedCount: flaggedCount,
+			Lessons:       lessons,
+			FlaggedCount:  flaggedCount,
 			TotalStudents: totalStudents,
 			TotalLessons:  totalLessons,
+			DbOK:          dbOK,
+			AIConfigured:  aiConfigured,
 		},
 	})
 }

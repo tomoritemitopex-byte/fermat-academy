@@ -82,8 +82,8 @@ func LessonDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	type LessonData struct {
-		Lesson   models.Lesson
-		UserXP   int
+		Lesson    models.Lesson
+		UserXP    int
 		Artifacts []models.UserArtifact
 	}
 
