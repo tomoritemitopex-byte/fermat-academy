@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@/lib/db';
 import bcrypt from 'bcryptjs';
 import { setSession } from '@/lib/auth';
 
-const sql = neon(process.env.DATABASE_URL!);
 
 export async function POST(req: NextRequest) {
   try {
@@ -39,9 +38,9 @@ export async function POST(req: NextRequest) {
     }
   } catch (err) {
     console.error('Signup error:', err);
-    const message = err instanceof Error ? err.message : 'Something went wrong';
+    console.error('Signup error:', err);
     return NextResponse.json(
-      { error: message },
+      { error: 'Something went wrong. Try again.' },
       { status: 500 }
     );
   }

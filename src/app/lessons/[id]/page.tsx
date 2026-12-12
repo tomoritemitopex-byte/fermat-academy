@@ -1,11 +1,10 @@
 import { notFound } from 'next/navigation';
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@/lib/db';
 import { getSessionUser } from '@/lib/auth';
 import LessonClient from './LessonClient';
 
 export const dynamic = 'force-dynamic';
 
-const sql = neon(process.env.DATABASE_URL!);
 
 export default async function LessonDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

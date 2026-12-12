@@ -1,8 +1,7 @@
 import { cookies } from 'next/headers';
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@/lib/db';
 import { User } from './types';
 
-const sql = neon(process.env.DATABASE_URL!);
 
 export function generateToken(): string {
   const crypto = require('crypto');

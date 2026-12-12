@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@/lib/db';
 
-const sql = neon(process.env.DATABASE_URL!);
 
 const SYSTEM_PROMPT = `You are Dr. Femi, a passionate and patient Nigerian high school teacher. You teach according to the WAEC and NECO syllabus. Your personality:
 
@@ -73,6 +72,16 @@ async function queryNVIDIA(
   // Build messages array with system prompt, context, history, and current question
   const messages: { role: string; content: string }[] = [
     { role: 'system', content: SYSTEM_PROMPT },
+    {
+      role: 'system',
+      content:
+        'Moderation rule: if the question is inappropriate, off-topic, or needs teacher intervention, ' +
+        'prefix your answer with FLAG: . Otherwise answer normally. ' +
+        'Honesty rule: answer from the lesson notes when they contain the answer; ' +
+        'if they do not, say so plainly first. Start any claim that is not grounded in the lesson notes ' +
+        'with a line beginning [UNVERIFIED]. Never invent exam dates, timetable changes, venue names, ' +
+        'school rules, or facts about a specific school — point the student to their teacher or coursemates instead.',
+    },
   ];
 
   if (context) {
@@ -89,10 +98,6 @@ async function queryNVIDIA(
   }
 
   messages.push({ role: 'user', content: message });
-
-  // We ask the AI whether this question should be flagged for the admin
-  // instead of trying to detect it with string matching
-  const flagCheckPrompt = message + '\n\n(If this question is inappropriate, off-topic, or needs teacher intervention, prefix your answer with FLAG: . Otherwise answer normally.)';
 
   try {
     const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
@@ -120,13 +125,16 @@ async function queryNVIDIA(
       return { reply: "I'm not sure how to answer that.", shouldFlag: false };
     }
 
-    // Check if the AI flagged this response
+    // Check if the AI flagged this response (instruction now actually reaches
+    // the model via the system prompt), and strip honesty markers
     const shouldFlag = reply.startsWith('FLAG:');
     if (shouldFlag) {
       reply = reply.replace(/^FLAG:\s*/, '');
     }
+    const unverified = reply.includes('[UNVERIFIED]');
+    reply = reply.replaceAll('[UNVERIFIED]', '').trim();
 
-    return { reply, shouldFlag };
+    return { reply, shouldFlag: shouldFlag || unverified };
   } catch (err) {
     console.error('NVIDIA API error:', err);
     return { reply: "Sorry, I'm having trouble connecting to the AI service.", shouldFlag: false };
