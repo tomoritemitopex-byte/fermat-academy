@@ -12,7 +12,10 @@ export default async function LeaderboardPage() {
   const user = await getSessionUser();
 
   // Single query with artifacts, avoiding N+1
-  const rows = await sql.query(`
+  let rows: any[] = [];
+  let dbDown = false;
+  try {
+    rows = await sql.query(`
     SELECT u.name, u.xp, COALESCE(
       (SELECT json_agg(ua.artifact_type) FROM user_artifacts ua WHERE ua.user_id = u.id AND ua.active = true),
       '[]'::json
@@ -22,6 +25,9 @@ export default async function LeaderboardPage() {
     ORDER BY u.xp DESC
     LIMIT 100
   `);
+  } catch {
+    dbDown = true;
+  }
 
   return (
     <div className="max-w-4xl mx-auto animate-fade-in">
@@ -31,7 +37,13 @@ export default async function LeaderboardPage() {
         <p className="text-gray-500">Top students by experience points</p>
       </div>
 
-      {rows.length > 0 ? (
+      {dbDown ? (
+        <div className="text-center py-20 bg-white rounded-2xl border border-red-100">
+          <p className="text-5xl mb-4">📡</p>
+          <p className="text-gray-700 text-lg font-semibold">The leaderboard is not responding right now.</p>
+          <p className="text-gray-400 text-sm mt-2">Usually a connection hiccup — your XP is safe. <a href="/leaderboard" className="text-purple-500 hover:underline font-medium">Try again</a>.</p>
+        </div>
+      ) : rows.length > 0 ? (
         <div className="space-y-3 stagger">
           {rows.map((row: any, i: number) => {
             const rank = i + 1;
