@@ -17,27 +17,36 @@ export default function EditLessonPage() {
   });
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
     async function load() {
       try {
         const res = await fetch(`/api/admin/lessons?id=${id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setForm(data);
+        if (res.status === 401) {
+          router.push('/login');
+          return;
         }
+        if (!res.ok) {
+          setLoadError(true);
+          return;
+        }
+        const data = await res.json();
+        setForm(data);
       } catch (err) {
-        console.error('Failed to load lesson', err);
+        setLoadError(true);
       } finally {
         setFetching(false);
       }
     }
     load();
-  }, [id]);
+  }, [id, router]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
+    setSaveError('');
 
     try {
       const res = await fetch('/api/admin/lessons', {
@@ -49,9 +58,12 @@ export default function EditLessonPage() {
       if (res.ok) {
         router.push('/admin');
         router.refresh();
+        return;
       }
+      const data = await res.json().catch(() => ({}));
+      setSaveError(data.error || 'The lesson did not save — try again.');
     } catch (err) {
-      console.error('Failed to update lesson', err);
+      setSaveError('The lesson did not save — the server is not responding.');
     } finally {
       setLoading(false);
     }
@@ -61,6 +73,19 @@ export default function EditLessonPage() {
     return (
       <div className="max-w-2xl mx-auto text-center py-12 text-gray-500">
         Loading lesson...
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="max-w-2xl mx-auto text-center py-20 bg-white rounded-2xl border border-gray-100">
+        <p className="text-5xl mb-4">📡</p>
+        <p className="text-gray-700 text-lg font-semibold">This lesson could not be loaded.</p>
+        <p className="text-gray-400 text-sm mt-2">
+          It may have been deleted, or the server is not responding.{' '}
+          <a href="/admin" className="text-purple-500 hover:underline font-medium">Back to admin</a>.
+        </p>
       </div>
     );
   }
@@ -115,6 +140,9 @@ export default function EditLessonPage() {
             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
           />
         </div>
+        {saveError && (
+          <div className="bg-red-50 text-red-600 px-4 py-3 rounded-lg text-sm">{saveError}</div>
+        )}
         <div className="flex space-x-4">
           <button
             type="submit"
